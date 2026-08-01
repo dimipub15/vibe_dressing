@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Météo + Mood = Tenue — Prototype</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --ink: #1c1b1a;
+    --paper: #f6f4f0;
+    --card: #ffffff;
+    --line: #e4e0d8;
+    --accent: #2f5d50;
+    --accent-soft: #e7efec;
+    --muted: #8a857c;
+    --radius: 18px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: #e9e6e0; }
+  body { font-family: 'Inter', system-ui, sans-serif; color: var(--ink); display: flex; justify-content: center; padding: 24px 12px; }
+
+  .phone {
+    width: 100%; max-width: 420px; background: var(--paper);
+    border-radius: 34px; overflow: hidden; box-shadow: 0 18px 60px rgba(28,27,26,.18);
+    border: 1px solid var(--line);
+  }
+
+  .sky {
+    padding: 28px 22px 22px; color: #fff; position: relative; overflow: hidden;
+    transition: background 1s ease;
+    background: linear-gradient(160deg, #f4a259 0%, #f7c873 55%, #fbe3b2 100%);
+  }
+  .sky.sun    { background: linear-gradient(160deg, #f4a259 0%, #f7c873 55%, #fbe3b2 100%); }
+  .sky.cloud  { background: linear-gradient(160deg, #7d8ba1 0%, #a9b4c4 55%, #d5dbe3 100%); }
+  .sky.rain   { background: linear-gradient(160deg, #3f4d63 0%, #5d7089 55%, #8b9bb0 100%); }
+  .sky.cold   { background: linear-gradient(160deg, #5a7d9a 0%, #8fb3cf 55%, #d6e8f2 100%); }
+  .sky .app-name { font-family: 'Fraunces', Georgia, serif; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; opacity: .92; }
+  .sky h1 { font-family: 'Fraunces', Georgia, serif; font-weight: 700; font-size: 34px; line-height: 1.08; margin-top: 10px; }
+  .sky .meteo-line { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
+  .sky .temp { font-family: 'Fraunces', Georgia, serif; font-size: 44px; font-weight: 500; }
+  .sky .cond { font-size: 15px; font-weight: 500; opacity: .95; }
+  .sky .place { font-size: 12.5px; opacity: .8; margin-top: 2px; }
+
+  .content { padding: 20px 18px 26px; display: flex; flex-direction: column; gap: 20px; }
+
+  .section-label {
+    font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 9px; display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .weather-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .weather-btn {
+    background: var(--card); border: 1.5px solid var(--line); border-radius: 14px;
+    padding: 10px 4px; text-align: center; cursor: pointer; transition: all .18s;
+    font-family: inherit;
+  }
+  .weather-btn .ico { font-size: 21px; display: block; }
+  .weather-btn .lbl { font-size: 11px; font-weight: 600; margin-top: 4px; display: block; color: var(--ink); }
+  .weather-btn .deg { font-size: 10.5px; color: var(--muted); display: block; }
+  .weather-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+
+  .mood-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .mood-btn {
+    background: var(--card); border: 1.5px solid var(--line); border-radius: 14px;
+    padding: 10px 2px; text-align: center; cursor: pointer; transition: all .18s;
+    font-family: inherit;
+  }
+  .mood-btn .emo { font-size: 22px; display: block; }
+  .mood-btn .lbl { font-size: 10px; font-weight: 600; margin-top: 4px; display: block; color: var(--ink); }
+  .mood-btn.active { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-2px); }
+
+  /* Agenda du jour */
+  .agenda { display: flex; flex-direction: column; gap: 8px; }
+  .evt {
+    background: var(--card); border: 1.5px solid var(--line); border-radius: 14px;
+    padding: 11px 13px; display: flex; align-items: center; gap: 11px; cursor: pointer;
+    transition: all .15s; text-align: left; width: 100%; font-family: inherit;
+  }
+  .evt .time { font-family: 'Fraunces', Georgia, serif; font-weight: 700; font-size: 14px; min-width: 46px; }
+  .evt .body { flex: 1; }
+  .evt .etitle { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .evt .etag {
+    display: inline-block; font-size: 9.5px; font-weight: 700; letter-spacing: .06em;
+    text-transform: uppercase; border-radius: 999px; padding: 2px 8px; margin-top: 3px;
+  }
+  .etag.formal { background: #f6e8e0; color: #a05a2c; }
+  .etag.sport  { background: #e3eef8; color: #33648f; }
+  .etag.none   { background: var(--paper); color: var(--muted); }
+  .evt .check {
+    width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--line);
+    display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff;
+    flex-shrink: 0; transition: all .15s;
+  }
+  .evt.on { border-color: var(--accent); background: var(--accent-soft); }
+  .evt.on .check { background: var(--accent); border-color: var(--accent); }
+  .evt.off { opacity: .55; }
+  .agenda-hint { font-size: 11px; color: var(--muted); line-height: 1.45; }
+
+  .cta {
+    width: 100%; border: none; border-radius: 16px; padding: 16px;
+    background: var(--accent); color: #fff; font-family: 'Fraunces', Georgia, serif;
+    font-size: 18px; font-weight: 700; cursor: pointer; transition: all .18s;
+    letter-spacing: .01em;
+  }
+  .cta:hover { filter: brightness(1.08); }
+  .cta:disabled { background: #c8c4bb; cursor: not-allowed; }
+
+  .outfits { display: flex; flex-direction: column; gap: 14px; }
+  .outfit-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px; animation: pop .35s ease both;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .outfit-title { font-family: 'Fraunces', Georgia, serif; font-size: 16px; font-weight: 700; margin-bottom: 3px; }
+  .outfit-why { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .pieces { display: flex; gap: 10px; flex-wrap: wrap; }
+  .piece {
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 13px;
+    padding: 8px; width: 82px;
+  }
+  .piece .swatch {
+    width: 62px; height: 62px; border-radius: 11px; display: flex; align-items: center;
+    justify-content: center; font-size: 26px; border: 1px solid rgba(0,0,0,.06);
+    overflow: hidden; background-size: cover; background-position: center;
+  }
+  .piece .swatch img { width: 100%; height: 100%; object-fit: cover; }
+  .piece .pname { font-size: 10px; font-weight: 600; text-align: center; line-height: 1.25; }
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  .act {
+    flex: 1; border-radius: 12px; padding: 10px 4px; font-size: 12px; font-weight: 700;
+    cursor: pointer; border: 1.5px solid var(--line); background: var(--card);
+    font-family: inherit; transition: all .15s; color: var(--ink);
+  }
+  .act.love:hover { border-color: #d16a6a; color: #b34747; background: #fbeeee; }
+  .act.wear { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .act.wear:hover { filter: brightness(1.08); }
+
+  .empty { text-align: center; color: var(--muted); font-size: 13.5px; padding: 8px 12px; line-height: 1.55; }
+
+  /* Dressing grid */
+  .wardrobe-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .w-item {
+    background: var(--card); border: 1px solid var(--line); border-radius: 13px;
+    padding: 6px; text-align: center; position: relative;
+  }
+  .w-item .thumb {
+    width: 100%; aspect-ratio: 1; border-radius: 9px; display: flex; align-items: center;
+    justify-content: center; font-size: 26px; overflow: hidden; border: 1px solid rgba(0,0,0,.05);
+  }
+  .w-item .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .w-item .wname { font-size: 9px; font-weight: 600; margin-top: 4px; line-height: 1.2; }
+  .w-item .del {
+    position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%;
+    border: none; background: var(--ink); color: #fff; font-size: 11px; cursor: pointer;
+    display: none; align-items: center; justify-content: center; line-height: 1;
+  }
+  .w-item.mine .del { display: flex; }
+  .w-item.mine { border-color: var(--accent); }
+
+  .add-btn {
+    background: var(--accent-soft); border: 1.5px dashed var(--accent); border-radius: 13px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; min-height: 86px; color: var(--accent); font-weight: 700; font-size: 22px;
+    font-family: inherit;
+  }
+  .add-btn small { font-size: 9px; font-weight: 600; margin-top: 2px; }
+
+  /* Add form */
+  .add-form {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px; display: none; flex-direction: column; gap: 13px;
+  }
+  .add-form.open { display: flex; }
+  .photo-drop {
+    border: 1.5px dashed var(--line); border-radius: 14px; padding: 14px; text-align: center;
+    cursor: pointer; color: var(--muted); font-size: 12.5px; transition: all .15s;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .photo-drop:hover { border-color: var(--accent); color: var(--accent); }
+  .photo-drop img { max-width: 110px; max-height: 110px; border-radius: 10px; }
+  .fname {
+    border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 13px; font-size: 14px;
+    font-family: inherit; width: 100%; background: var(--paper);
+  }
+  .fname:focus { outline: none; border-color: var(--accent); }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    border: 1.5px solid var(--line); background: var(--paper); border-radius: 999px;
+    padding: 7px 12px; font-size: 11.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+    color: var(--ink); transition: all .12s;
+  }
+  .pill.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .form-label { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+  .form-actions { display: flex; gap: 8px; }
+  .btn-ghost {
+    flex: 1; border: 1.5px solid var(--line); background: var(--card); border-radius: 12px;
+    padding: 12px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; color: var(--ink);
+  }
+  .btn-save {
+    flex: 2; border: none; background: var(--accent); color: #fff; border-radius: 12px;
+    padding: 12px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .btn-save:disabled { background: #c8c4bb; cursor: not-allowed; }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .worn {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 11px 14px; font-size: 12.5px; display: flex; justify-content: space-between; gap: 10px; align-items: center;
+  }
+  .worn .thumbs { display: flex; gap: 4px; }
+  .worn .thumbs .mini {
+    width: 26px; height: 26px; border-radius: 7px; overflow: hidden; display: flex;
+    align-items: center; justify-content: center; font-size: 15px; border: 1px solid var(--line);
+  }
+  .worn .thumbs .mini img { width: 100%; height: 100%; object-fit: cover; }
+  .worn .d { color: var(--muted); white-space: nowrap; font-size: 11px; }
+
+  .toast {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 600; opacity: 0; transition: all .35s ease; pointer-events: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25); z-index: 50; max-width: 88%; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .demo-note { font-size: 11px; color: var(--muted); text-align: center; padding: 0 10px; line-height: 1.5; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .outfit-card { animation: none; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="sky sun" id="sky">
+    <div class="app-name">Météo + Mood = Tenue</div>
+    <h1 id="greeting">Bonjour ☀️</h1>
+    <div class="meteo-line">
+      <span class="temp" id="temp">24°</span>
+      <span class="cond" id="cond">Ensoleillé</span>
+    </div>
+    <div class="place">Sceaux, aujourd'hui — mode démonstration</div>
+  </div>
+
+  <div class="content">
+
+    <div>
+      <div class="section-label">Météo du jour (choisis pour la démo)</div>
+      <div class="weather-row" id="weatherRow"></div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Mes rendez-vous aujourd'hui</span><span style="letter-spacing:0;text-transform:none;font-weight:600">📅 démo</span></div>
+      <div class="agenda" id="agenda"></div>
+      <div class="agenda-hint" style="margin-top:7px">Touche un rendez-vous pour l'inclure ou non dans la suggestion. Dans la vraie app, l'agenda se synchronise automatiquement (Google Calendar, Outlook) et l'app détecte seule les événements qui impactent la tenue.</div>
+    </div>
+
+    <div>
+      <div class="section-label">Ton humeur ce matin</div>
+      <div class="mood-row" id="moodRow"></div>
+    </div>
+
+    <button class="cta" id="go" disabled>Propose-moi une tenue</button>
+
+    <div class="outfits" id="outfits">
+      <div class="empty">Ajoute d'abord quelques vêtements en photo dans ton dressing ci-dessous, choisis ton humeur, puis appuie sur le bouton. Les tenues proposées afficheront <b>tes photos</b>.</div>
+    </div>
+
+    <div id="historyBlock" style="display:none">
+      <div class="section-label">Tenues portées</div>
+      <div id="history" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>Mon dressing</span><span id="wCount" style="letter-spacing:0;text-transform:none;font-weight:600"></span></div>
+      <div class="wardrobe-grid" id="wardrobeGrid"></div>
+    </div>
+
+    <div class="add-form" id="addForm">
+      <div class="form-label" style="font-size:12px">Ajouter un vêtement — objectif : moins de 20 secondes</div>
+      <div class="photo-drop" id="photoDrop">
+        <span id="photoHint">📷 Prendre une photo ou choisir dans la galerie</span>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" style="display:none">
+      <input type="text" class="fname" id="itemName" placeholder="Nom (ex. Chemise bleue)" maxlength="30">
+      <div>
+        <div class="form-label">Catégorie</div>
+        <div class="pill-group" id="catPills"></div>
+      </div>
+      <div>
+        <div class="form-label">Chaleur</div>
+        <div class="pill-group" id="warmPills"></div>
+      </div>
+      <div>
+        <div class="form-label">Style</div>
+        <div class="pill-group" id="stylePills"></div>
+      </div>
+      <div>
+        <div class="form-label">Couleur dominante</div>
+        <div class="pill-group" id="colorPills"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-ghost" id="cancelAdd">Annuler</button>
+        <button class="btn-save" id="saveItem" disabled>Ajouter au dressing</button>
+      </div>
+    </div>
+
+    <div class="demo-note" id="demoNote">
+      Prototype. Le dressing de démonstration (pictogrammes) sert d'exemple tant que tu n'as pas ajouté tes propres pièces — il disparaît des suggestions dès que ton vrai dressing est suffisant. Dans la vraie app : météo automatique par géolocalisation et détourage IA des photos (V2).
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Données ---------- */
+const WEATHERS = [
+  { id:'sun',   ico:'☀️', lbl:'Soleil',  deg:'24°', temp:24, cond:'Ensoleillé', rain:false },
+  { id:'cloud', ico:'⛅', lbl:'Nuages',  deg:'15°', temp:15, cond:'Nuageux',    rain:false },
+  { id:'rain',  ico:'🌧️', lbl:'Pluie',   deg:'11°', temp:11, cond:'Pluvieux',   rain:true  },
+  { id:'cold',  ico:'❄️', lbl:'Froid',   deg:'5°',  temp:5,  cond:'Froid sec',  rain:false },
+];
+
+const MOODS = [
+  { id:'dyn',  emo:'⚡', lbl:'Dynamique', styles:['sport','decontracte'] },
+  { id:'coco', emo:'🧸', lbl:'Cocooning', styles:['decontracte'] },
+  { id:'conf', emo:'💼', lbl:'Confiance', styles:['chic','travail'] },
+  { id:'crea', emo:'🎨', lbl:'Créatif',   styles:['decontracte','chic'], vivid:true },
+  { id:'disc', emo:'🌫️', lbl:'Discret',   styles:['decontracte','travail'], neutral:true },
+];
+
+const CATS = [
+  { id:'haut', lbl:'Haut', emo:'👕' }, { id:'bas', lbl:'Bas', emo:'👖' },
+  { id:'robe', lbl:'Robe', emo:'👗' }, { id:'chaussures', lbl:'Chaussures', emo:'👟' },
+  { id:'veste', lbl:'Veste', emo:'🧥' },
+];
+const WARMS = [ { id:'leger', lbl:'Léger' }, { id:'moyen', lbl:'Moyen' }, { id:'chaud', lbl:'Chaud' } ];
+const STYLES = [
+  { id:'decontracte', lbl:'Décontracté' }, { id:'chic', lbl:'Chic' },
+  { id:'sport', lbl:'Sport' }, { id:'travail', lbl:'Travail' },
+];
+const COLORS = [
+  { id:'neutre', lbl:'Neutre', vivid:false }, { id:'bleu', lbl:'Bleu', vivid:false },
+  { id:'camel', lbl:'Camel / marron', vivid:false }, { id:'vert', lbl:'Vert', vivid:false },
+  { id:'rose', lbl:'Rose', vivid:true }, { id:'jaune', lbl:'Jaune / orange', vivid:true },
+  { id:'rouge', lbl:'Rouge / corail', vivid:true },
+];
+
+const DEMO_WARDROBE = [
+  { id:'d1',  name:'T-shirt blanc',        cat:'haut', emo:'👕', warm:'leger', style:'decontracte', color:'#f2f0ea', fam:'neutre', vivid:false, demo:true },
+  { id:'d2',  name:'Chemise bleu ciel',    cat:'haut', emo:'👔', warm:'leger', style:'travail',     color:'#a9c8e8', fam:'bleu',   vivid:false, demo:true },
+  { id:'d3',  name:'Blouse fleurie',       cat:'haut', emo:'👚', warm:'leger', style:'chic',        color:'#e8a9c0', fam:'rose',   vivid:true,  demo:true },
+  { id:'d4',  name:'Pull crème',           cat:'haut', emo:'🧶', warm:'chaud', style:'decontracte', color:'#efe6d4', fam:'neutre', vivid:false, demo:true },
+  { id:'d5',  name:'Pull moutarde',        cat:'haut', emo:'🧶', warm:'chaud', style:'decontracte', color:'#d9a441', fam:'jaune',  vivid:true,  demo:true },
+  { id:'d6',  name:'Chemisier soie noir',  cat:'haut', emo:'👚', warm:'moyen', style:'chic',        color:'#2b2b2b', fam:'neutre', vivid:false, demo:true },
+  { id:'d7',  name:'Sweat gris sport',     cat:'haut', emo:'🏃', warm:'moyen', style:'sport',       color:'#b8b8b8', fam:'neutre', vivid:false, demo:true },
+  { id:'d8',  name:'Jean brut',            cat:'bas',  emo:'👖', warm:'moyen', style:'decontracte', color:'#3b5375', fam:'bleu',   vivid:false, demo:true },
+  { id:'d9',  name:'Pantalon tailleur',    cat:'bas',  emo:'👖', warm:'moyen', style:'travail',     color:'#494743', fam:'neutre', vivid:false, demo:true },
+  { id:'d10', name:'Jupe plissée camel',   cat:'bas',  emo:'🩳', warm:'leger', style:'chic',        color:'#c49a6c', fam:'camel',  vivid:false, demo:true },
+  { id:'d11', name:'Legging sport',        cat:'bas',  emo:'🩱', warm:'leger', style:'sport',       color:'#2f2f2f', fam:'neutre', vivid:false, demo:true },
+  { id:'d12', name:'Robe été corail',      cat:'robe', emo:'👗', warm:'leger', style:'chic',        color:'#e8846b', fam:'rouge',  vivid:true,  demo:true },
+  { id:'d13', name:'Robe pull anthracite', cat:'robe', emo:'👗', warm:'chaud', style:'decontracte', color:'#4a4a52', fam:'neutre', vivid:false, demo:true },
+  { id:'d14', name:'Baskets blanches',     cat:'chaussures', emo:'👟', warm:'leger', style:'decontracte', color:'#f5f5f2', fam:'neutre', vivid:false, rainOk:false, demo:true },
+  { id:'d15', name:'Bottines cuir',        cat:'chaussures', emo:'🥾', warm:'chaud', style:'chic',        color:'#5a4632', fam:'camel',  vivid:false, rainOk:true,  demo:true },
+  { id:'d16', name:'Escarpins noirs',      cat:'chaussures', emo:'👠', warm:'moyen', style:'travail',     color:'#1e1e1e', fam:'neutre', vivid:false, rainOk:false, demo:true },
+  { id:'d17', name:'Trench beige',         cat:'veste', emo:'🧥', warm:'moyen', style:'chic',        color:'#d8c7a8', fam:'camel', vivid:false, demo:true },
+  { id:'d18', name:'Doudoune noire',       cat:'veste', emo:'🧥', warm:'chaud', style:'decontracte', color:'#222222', fam:'neutre', vivid:false, demo:true },
+];
+
+/* Rendez-vous de démonstration — impact : 'formal' force chic/travail, 'sport' ajoute un rappel */
+const AGENDA = [
+  { id:'e1', time:'09:30', title:'Point équipe (visio)',        impact:'none',   tag:'Sans impact tenue', on:false },
+  { id:'e2', time:'14:00', title:'Entretien client — bureau',   impact:'formal', tag:'Tenue formelle requise', on:true },
+  { id:'e3', time:'19:00', title:'Padel avec Marc',             impact:'sport',  tag:'Prévoir affaires de sport', on:true },
+];
+
+/* ---------- État ---------- */
+let userWardrobe = [];   // pièces ajoutées par l'utilisateur (avec photos)
+let currentWeather = WEATHERS[0];
+let currentMood = null;
+let lastCombos = [];
+let history = [];
+
+/* ---------- Persistance (les photos restent entre les sessions) ---------- */
+async function loadSaved() {
+  try {
+    const r = await window.storage.get('mon-dressing');
+    if (r && r.value) userWardrobe = JSON.parse(r.value);
+  } catch (e) { /* première visite : rien de sauvegardé */ }
+  try {
+    const h = await window.storage.get('mes-tenues');
+    if (h && h.value) { history = JSON.parse(h.value); history.forEach(x => x.date = new Date(x.date)); if (history.length) renderHistory(); }
+  } catch (e) {}
+  renderWardrobe();
+}
+async function saveWardrobe() {
+  try { await window.storage.set('mon-dressing', JSON.stringify(userWardrobe)); }
+  catch (e) { toast('Sauvegarde indisponible — les photos resteront pour cette session.'); }
+}
+async function saveHistory() {
+  try { await window.storage.set('mes-tenues', JSON.stringify(history)); } catch (e) {}
+}
+
+/* ---------- Le dressing actif : tes pièces d'abord ---------- */
+function activeWardrobe() {
+  // Dès que l'utilisateur a un mini-dressing viable (1 haut + 1 bas ou 1 robe), on n'utilise QUE ses pièces.
+  const hasTop = userWardrobe.some(i => i.cat === 'haut');
+  const hasBottom = userWardrobe.some(i => i.cat === 'bas');
+  const hasDress = userWardrobe.some(i => i.cat === 'robe');
+  if ((hasTop && hasBottom) || hasDress) return userWardrobe;
+  // Sinon : mélange (tes pièces sont prioritaires dans l'affichage) pour que la démo reste jouable.
+  return [...userWardrobe, ...DEMO_WARDROBE];
+}
+
+/* ---------- Sélecteurs ---------- */
+const weatherRow = document.getElementById('weatherRow');
+WEATHERS.forEach(w => {
+  const b = document.createElement('button');
+  b.className = 'weather-btn' + (w.id === 'sun' ? ' active' : '');
+  b.innerHTML = `<span class="ico">${w.ico}</span><span class="lbl">${w.lbl}</span><span class="deg">${w.deg}</span>`;
+  b.onclick = () => selectWeather(w, b);
+  weatherRow.appendChild(b);
+});
+
+const agendaEl = document.getElementById('agenda');
+function renderAgenda() {
+  agendaEl.innerHTML = '';
+  AGENDA.forEach(e => {
+    const b = document.createElement('button');
+    b.className = 'evt ' + (e.on ? 'on' : 'off');
+    b.innerHTML = `
+      <span class="time">${e.time}</span>
+      <span class="body">
+        <span class="etitle">${e.title}</span><br>
+        <span class="etag ${e.impact}">${e.tag}</span>
+      </span>
+      <span class="check">${e.on ? '✓' : ''}</span>`;
+    b.onclick = () => { e.on = !e.on; renderAgenda(); };
+    agendaEl.appendChild(b);
+  });
+}
+renderAgenda();
+
+function activeImpacts() {
+  return AGENDA.filter(e => e.on && e.impact !== 'none');
+}
+
+const moodRow = document.getElementById('moodRow');
+MOODS.forEach(m => {
+  const b = document.createElement('button');
+  b.className = 'mood-btn';
+  b.innerHTML = `<span class="emo">${m.emo}</span><span class="lbl">${m.lbl}</span>`;
+  b.onclick = () => selectMood(m, b);
+  moodRow.appendChild(b);
+});
+
+function selectWeather(w, btn) {
+  currentWeather = w;
+  document.querySelectorAll('.weather-btn').forEach(x => x.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('sky').className = 'sky ' + w.id;
+  document.getElementById('temp').textContent = w.temp + '°';
+  document.getElementById('cond').textContent = w.cond;
+  const g = document.getElementById('greeting');
+  g.textContent = w.id === 'sun' ? 'Bonjour ☀️' : w.id === 'rain' ? 'Bonjour ☔' : w.id === 'cold' ? 'Bonjour 🧣' : 'Bonjour 👋';
+}
+function selectMood(m, btn) {
+  currentMood = m;
+  document.querySelectorAll('.mood-btn').forEach(x => x.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('go').disabled = false;
+}
+
+/* ---------- Dressing : affichage ---------- */
+function renderWardrobe() {
+  const grid = document.getElementById('wardrobeGrid');
+  grid.innerHTML = '';
+
+  const add = document.createElement('button');
+  add.className = 'add-btn';
+  add.innerHTML = '+<small>Ajouter</small>';
+  add.onclick = openForm;
+  grid.appendChild(add);
+
+  const all = [...userWardrobe, ...DEMO_WARDROBE];
+  all.forEach(v => {
+    const d = document.createElement('div');
+    d.className = 'w-item' + (v.demo ? '' : ' mine');
+    const inner = v.photo
+      ? `<div class="thumb"><img src="${v.photo}" alt=""></div>`
+      : `<div class="thumb" style="background:${v.color}">${v.emo}</div>`;
+    d.innerHTML = inner + `<div class="wname">${v.name}</div><button class="del" title="Retirer">×</button>`;
+    const del = d.querySelector('.del');
+    if (!v.demo) del.onclick = () => removeItem(v.id);
+    grid.appendChild(d);
+  });
+
+  const mine = userWardrobe.length;
+  document.getElementById('wCount').textContent = mine > 0 ? mine + ' pièce' + (mine > 1 ? 's' : '') + ' à toi' : 'démo';
+}
+
+async function removeItem(id) {
+  userWardrobe = userWardrobe.filter(i => i.id !== id);
+  await saveWardrobe();
+  renderWardrobe();
+  toast('Pièce retirée du dressing.');
+}
+
+/* ---------- Formulaire d'ajout ---------- */
+const form = document.getElementById('addForm');
+let draft = { photo: null, name: '', cat: null, warm: null, style: null, fam: null, vivid: false };
+
+function pillGroup(containerId, options, key) {
+  const c = document.getElementById(containerId);
+  options.forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'pill';
+    b.textContent = (o.emo ? o.emo + ' ' : '') + o.lbl;
+    b.onclick = () => {
+      c.querySelectorAll('.pill').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      draft[key] = o.id;
+      if (key === 'fam') draft.vivid = o.vivid;
+      checkForm();
+    };
+    c.appendChild(b);
+  });
+}
+pillGroup('catPills', CATS, 'cat');
+pillGroup('warmPills', WARMS, 'warm');
+pillGroup('stylePills', STYLES, 'style');
+pillGroup('colorPills', COLORS, 'fam');
+
+document.getElementById('itemName').oninput = e => { draft.name = e.target.value.trim(); checkForm(); };
+
+const photoDrop = document.getElementById('photoDrop');
+const photoInput = document.getElementById('photoInput');
+photoDrop.onclick = () => photoInput.click();
+photoInput.onchange = () => {
+  const f = photoInput.files[0];
+  if (!f) return;
+  const img = new Image();
+  const reader = new FileReader();
+  reader.onload = ev => {
+    img.onload = () => {
+      // Compression : max 320 px pour rester léger en sauvegarde
+      const max = 320;
+      const ratio = Math.min(max / img.width, max / img.height, 1);
+      const cnv = document.createElement('canvas');
+      cnv.width = Math.round(img.width * ratio);
+      cnv.height = Math.round(img.height * ratio);
+      cnv.getContext('2d').drawImage(img, 0, 0, cnv.width, cnv.height);
+      draft.photo = cnv.toDataURL('image/jpeg', 0.72);
+      photoDrop.innerHTML = `<img src="${draft.photo}" alt="Aperçu"><span style="font-size:11px">Photo ajoutée — touche pour changer</span>`;
+      checkForm();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(f);
+};
+
+function checkForm() {
+  const ok = draft.photo && draft.name && draft.cat && draft.warm && draft.style && draft.fam;
+  document.getElementById('saveItem').disabled = !ok;
+}
+
+function openForm() {
+  form.classList.add('open');
+  form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function resetForm() {
+  draft = { photo: null, name: '', cat: null, warm: null, style: null, fam: null, vivid: false };
+  document.getElementById('itemName').value = '';
+  photoDrop.innerHTML = '<span id="photoHint">📷 Prendre une photo ou choisir dans la galerie</span>';
+  photoInput.value = '';
+  form.querySelectorAll('.pill').forEach(x => x.classList.remove('on'));
+  document.getElementById('saveItem').disabled = true;
+  form.classList.remove('open');
+}
+document.getElementById('cancelAdd').onclick = resetForm;
+
+document.getElementById('saveItem').onclick = async () => {
+  const item = {
+    id: 'u' + Date.now(),
+    name: draft.name, cat: draft.cat, warm: draft.warm, style: draft.style,
+    fam: draft.fam, vivid: draft.vivid, photo: draft.photo,
+    rainOk: draft.cat === 'chaussures' ? true : undefined, // par défaut OK pluie ; affinable en V2
+    demo: false
+  };
+  userWardrobe.unshift(item);
+  await saveWardrobe();
+  renderWardrobe();
+  resetForm();
+  toast('« ' + item.name + ' » ajouté à ton dressing ! 👌');
+};
+
+/* ---------- Logique de suggestion ---------- */
+function warmthAllowed(temp) {
+  if (temp < 12) return ['chaud', 'moyen'];
+  if (temp <= 20) return ['moyen', 'chaud', 'leger'];
+  return ['leger', 'moyen'];
+}
+function effectiveStyles(mood) {
+  // Un rendez-vous formel actif prime sur l'humeur : styles chic/travail imposés.
+  const formal = activeImpacts().some(e => e.impact === 'formal');
+  if (formal) return { styles: ['chic', 'travail'], neutral: mood.neutral, formal: true };
+  return { styles: mood.styles, neutral: mood.neutral, formal: false };
+}
+function filterByMood(items, mood) {
+  const eff = effectiveStyles(mood);
+  let out = items.filter(i => eff.styles.includes(i.style));
+  if (eff.neutral) out = out.filter(i => !i.vivid);
+  if (out.length === 0) out = items;
+  return out;
+}
+function colorCount(pieces) { return new Set(pieces.map(p => p.fam)).size; }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function buildOutfit(weather, mood, excludeKeys, base) {
+  const warms = warmthAllowed(weather.temp);
+  let pool = base.filter(i => warms.includes(i.warm));
+  if (weather.rain) pool = pool.filter(i => i.cat !== 'chaussures' || i.rainOk !== false);
+  pool = filterByMood(pool, mood);
+
+  const tops = pool.filter(i => i.cat === 'haut');
+  const bottoms = pool.filter(i => i.cat === 'bas');
+  const dresses = pool.filter(i => i.cat === 'robe');
+  let shoes = pool.filter(i => i.cat === 'chaussures');
+  if (shoes.length === 0) shoes = base.filter(i => i.cat === 'chaussures' && (!weather.rain || i.rainOk !== false));
+  const jackets = base.filter(i => i.cat === 'veste');
+
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const pieces = [];
+    const useDress = dresses.length > 0 && (bottoms.length === 0 || tops.length === 0 || Math.random() < 0.35);
+    if (useDress) pieces.push(pick(dresses));
+    else {
+      if (tops.length === 0 || bottoms.length === 0) continue;
+      pieces.push(pick(tops), pick(bottoms));
+    }
+    if (shoes.length > 0) pieces.push(pick(shoes));
+    if (weather.temp < 12 && jackets.length > 0) {
+      const jk = jackets.filter(j => mood.neutral ? !j.vivid : true);
+      if (jk.length > 0) pieces.push(pick(jk));
+    }
+    if (colorCount(pieces) > 3) continue;
+    const key = pieces.map(p => p.id).sort().join('|');
+    if (excludeKeys.has(key)) continue;
+    excludeKeys.add(key);
+    return pieces;
+  }
+  return null;
+}
+
+const WHY = {
+  dyn:  'Facile à vivre, tu peux bouger toute la journée.',
+  coco: 'Douceur et confort, zéro contrainte.',
+  conf: 'Silhouette nette — tu entres dans la pièce, on te remarque.',
+  crea: 'Une touche de couleur qui assume.',
+  disc: 'Sobre et élégant, tons neutres.'
+};
+
+function pieceHtml(p) {
+  const visual = p.photo
+    ? `<div class="swatch"><img src="${p.photo}" alt=""></div>`
+    : `<div class="swatch" style="background:${p.color}">${p.emo}</div>`;
+  return `<div class="piece">${visual}<div class="pname">${p.name}</div></div>`;
+}
+
+function generate() {
+  const container = document.getElementById('outfits');
+  container.innerHTML = '';
+  const base = activeWardrobe();
+  const usingOwn = base === userWardrobe;
+  const seen = new Set(history.slice(-7).map(h => h.key));
+  lastCombos = [];
+  for (let i = 0; i < 3; i++) {
+    const combo = buildOutfit(currentWeather, currentMood, seen, base);
+    if (combo) lastCombos.push(combo);
+  }
+  if (lastCombos.length === 0) {
+    container.innerHTML = '<div class="empty">Aucune combinaison possible avec ces filtres — ajoute quelques pièces (il manque peut-être un haut, un bas ou des chaussures adaptés à cette météo).</div>';
+    return;
+  }
+  lastCombos.forEach((combo, idx) => {
+    const card = document.createElement('div');
+    card.className = 'outfit-card';
+    card.style.animationDelay = (idx * 0.08) + 's';
+    const formalEvt = activeImpacts().find(e => e.impact === 'formal');
+    const sportEvt = activeImpacts().find(e => e.impact === 'sport');
+    let why = formalEvt
+      ? `Adaptée à ton rendez-vous « ${formalEvt.title} » à ${formalEvt.time} — le formel prime sur l'humeur aujourd'hui.`
+      : WHY[currentMood.id];
+    why += ` Adaptée à ${currentWeather.temp}°${currentWeather.rain ? ' · pluie prise en compte' : ''}.`;
+    if (sportEvt) why += ` 🎒 Pense à ton sac de sport pour « ${sportEvt.title} » à ${sportEvt.time}.`;
+    card.innerHTML = `
+      <div class="outfit-title">Tenue ${idx + 1}${usingOwn ? '' : ' <span style="font-size:10px;color:var(--muted);font-family:Inter">(démo)</span>'}</div>
+      <div class="outfit-why">${why}</div>
+      <div class="pieces">${combo.map(pieceHtml).join('')}</div>
+      <div class="actions">
+        <button class="act love">❤️ J'adore</button>
+        <button class="act">🔄 Une autre</button>
+        <button class="act wear">✓ Je porte celle-ci</button>
+      </div>`;
+    const [loveBtn, againBtn, wearBtn] = card.querySelectorAll('.act');
+    loveBtn.onclick = () => toast('Noté ! L\'app retiendra ce style. ❤️');
+    againBtn.onclick = () => replaceCard(card, idx, base);
+    wearBtn.onclick = () => wearOutfit(combo, card);
+    container.appendChild(card);
+  });
+}
+
+function replaceCard(card, idx, base) {
+  const seen = new Set([...history.slice(-7).map(h => h.key), ...lastCombos.map(c => c.map(p => p.id).sort().join('|'))]);
+  const combo = buildOutfit(currentWeather, currentMood, seen, base);
+  if (!combo) { toast('Plus d\'autres combinaisons avec ces filtres !'); return; }
+  lastCombos[idx] = combo;
+  card.querySelector('.pieces').innerHTML = combo.map(pieceHtml).join('');
+  const wearBtn = card.querySelectorAll('.act')[2];
+  wearBtn.onclick = () => wearOutfit(combo, card);
+  card.style.animation = 'none';
+  void card.offsetWidth;
+  card.style.animation = '';
+}
+
+async function wearOutfit(combo, card) {
+  const key = combo.map(p => p.id).sort().join('|');
+  history.push({
+    key,
+    date: new Date(),
+    pieces: combo.map(p => ({ name: p.name, photo: p.photo || null, emo: p.emo || '👕', color: p.color || '#eee' }))
+  });
+  await saveHistory();
+  renderHistory();
+  toast('Belle journée ! Tenue enregistrée dans l\'historique. ✨');
+  card.style.opacity = '0.45';
+}
+
+function renderHistory() {
+  const block = document.getElementById('historyBlock');
+  const list = document.getElementById('history');
+  block.style.display = 'block';
+  list.innerHTML = '';
+  history.slice().reverse().forEach(h => {
+    const d = document.createElement('div');
+    d.className = 'worn';
+    const dateStr = new Date(h.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    const minis = (h.pieces || []).map(p => p.photo
+      ? `<span class="mini"><img src="${p.photo}" alt=""></span>`
+      : `<span class="mini" style="background:${p.color}">${p.emo}</span>`).join('');
+    const names = (h.pieces || []).map(p => p.name).join(' + ');
+    d.innerHTML = `<div class="thumbs">${minis}</div><span style="flex:1;font-size:11px;line-height:1.3">${names}</span><span class="d">${dateStr}</span>`;
+    list.appendChild(d);
+  });
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+document.getElementById('go').onclick = generate;
+loadSaved();
+</script>
+</body>
+</html>

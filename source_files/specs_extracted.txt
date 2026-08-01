@@ -1,0 +1,107 @@
+Spécifications produit — MVP « Météo + Mood = Tenue »
+Feuille de route pour la construction du prototype dans FlutterFlow — Juillet 2026
+1. Le concept en une phrase
+« L'app qui te dit quoi porter ce matin, selon la météo et ton humeur, avec les vêtements que tu as déjà. »
+Version courte pour le pitch : « Météo + Mood = Tenue ». Le nom définitif reste à choisir (pistes en cours : Moofit, MoodWeather, Vibe).
+2. Périmètre du MVP (version 1)
+Ce que le MVP fait
+Cataloguer les vêtements du dressing par photo (rapide : moins de 20 secondes par pièce)
+Récupérer automatiquement la météo du jour selon la localisation
+Demander l'humeur du jour en un clic (5 humeurs sous forme d'emojis)
+Proposer 2 à 3 combinaisons de tenues adaptées à la météo, à l'humeur et au dressing
+Garder l'historique des tenues portées et des préférences
+Ce que le MVP ne fait PAS (volontairement, pour plus tard)
+Version 2 : connexion Vinted / Zalando pour synchroniser automatiquement les achats et ventes
+Version 2 : détourage automatique des photos et amélioration de la qualité par IA
+Version 2 : connexion avec un ou plusieurs agendas (Google Calendar, Outlook) pour détecter les événements de la journée nécessitant une tenue formelle et adapter la suggestion en conséquence
+Version 2 : intelligence artificielle avancée qui apprend les goûts au fil du temps
+Version 3 : dimension sociale (partager ses tenues), revente intégrée, publication sur les stores
+Règle d'or : le MVP sert uniquement à répondre à une question — est-ce que toi et Dani utilisez l'app avec plaisir chaque matin pendant 3 semaines ? Tout le reste est superflu à ce stade.
+3. Les 6 écrans de l'application
+Écran
+Contenu
+Remarque
+1. Accueil / Connexion
+Logo, slogan, boutons « Créer un compte » et « Se connecter »
+Écran standard FlutterFlow (modèle fourni)
+2. Mon Dressing
+Grille de photos des vêtements, filtres par catégorie, bouton « + » pour ajouter
+L'écran le plus utilisé au début
+3. Ajouter un vêtement
+Prise de photo ou import galerie, sélection catégorie / couleur / chaleur / style en 4 clics maximum
+Objectif : moins de 20 secondes par vêtement
+4. Ma journée (écran principal)
+Météo du jour affichée automatiquement, encart « Mes rendez-vous » avec les événements de la journée susceptibles d'impacter la tenue (un RDV formel prime sur l'humeur), sélection de l'humeur (5 emojis), bouton « Propose-moi une tenue »
+Le cœur de l'expérience quotidienne. En MVP les RDV sont saisis à la main ; la synchronisation automatique Google Calendar / Outlook arrive en V2
+5. Suggestion de tenue
+2 ou 3 combinaisons proposées en visuel, boutons « J'adore » / « Une autre » / « Je porte celle-ci »
+Le feedback nourrit l'historique
+6. Historique
+Tenues portées par date, statistiques simples (vêtements les plus portés)
+Version simple pour le MVP
+
+4. Les données stockées (base de données)
+FlutterFlow intègre sa propre base de données (Firebase, un service de Google, gratuit à votre échelle). Voici les 4 « tables » à créer :
+Donnée
+Champs principaux
+Commentaire
+Utilisateur
+Email, prénom, photo de profil, ville (pour la météo)
+Créé automatiquement par FlutterFlow à l'inscription
+Vêtement
+Photo, catégorie (haut / bas / robe / chaussures / veste / accessoire), couleur principale, chaleur (léger / moyen / chaud), style (décontracté / chic / sport / travail), saison
+Le cœur de l'app. Chaque vêtement appartient à un utilisateur
+Tenue
+Liste de vêtements (2 à 5 pièces), date de création, humeur associée, météo du jour, avis de l'utilisateur (aimé / pas aimé)
+Générée par l'app, historisée pour apprendre les goûts
+Humeur du jour
+Emoji ou mot choisi (dynamique / cocooning / confiance / créatif / discret), date
+Saisie chaque matin en un clic
+
+
+5. La logique de suggestion (le cerveau de l'app)
+Pour le MVP, pas besoin d'intelligence artificielle complexe. Des règles simples suffisent largement pour tester le concept :
+Filtre météo : si température < 12°C → uniquement les vêtements « chauds » ou superposition avec veste ; entre 12 et 20°C → « moyens » ; > 20°C → « légers ». S'il pleut → exclure certaines chaussures.
+Filtre humeur : chaque humeur est associée à des styles. Exemple : « confiance » → chic ou travail ; « cocooning » → décontracté ; « dynamique » → sport ou décontracté ; « créatif » → couleurs vives autorisées ; « discret » → couleurs neutres.
+Assemblage : l'app pioche 1 haut + 1 bas (ou 1 robe) + 1 paire de chaussures parmi les vêtements restants après filtres, en limitant à 3 couleurs maximum par tenue.
+Variété : ne pas reproposer une tenue portée dans les 7 derniers jours.
+Cette logique se construit dans FlutterFlow avec des conditions visuelles, sans code. Si le concept valide, on pourra brancher une IA en version 2 pour des suggestions plus fines.
+6. La météo : comment ça marche
+On utilisera OpenWeatherMap, un service gratuit jusqu'à 1 000 requêtes par jour (largement suffisant pour vous deux). Il faut créer un compte gratuit sur openweathermap.org pour obtenir une « clé API » — une sorte de mot de passe qui permet à ton app de demander la météo. FlutterFlow se connecte à ce service en quelques clics ; je te guiderai.
+7. Planning de réalisation
+Période
+Objectif
+Remarque
+Semaine 1
+Création du compte FlutterFlow, prise en main de l'interface, création des écrans 1 et 2 (connexion + dressing)
+2 à 3 sessions de 1h30 avec mon accompagnement pas à pas
+Semaine 2
+Écran 3 (ajout de vêtement avec photo) + base de données des vêtements
+L'étape la plus technique : appareil photo + stockage
+Semaine 3
+Écran 4 (météo automatique + sélection humeur) + logique de suggestion version 1 (règles simples)
+La météo s'obtient via OpenWeatherMap, gratuit
+Semaine 4
+Écran 5 (affichage des suggestions) + écran 6 (historique) + tests sur vos deux téléphones
+Installation via un lien de test, pas besoin des stores
+Semaines 5-7
+Test réel quotidien avec Dani : chaque matin, vous utilisez l'app pour de vrai et notez ce qui marche / ne marche pas
+La phase la plus importante du projet
+
+8. Budget prévisionnel du MVP
+FlutterFlow gratuit : suffisant pour construire et tester dans le navigateur
+FlutterFlow Standard (~30 $/mois) : nécessaire pour installer l'app sur vos téléphones ; à prendre seulement à partir de la semaine 4, résiliable à tout moment
+OpenWeatherMap : gratuit
+Firebase (base de données) : gratuit à votre échelle d'usage
+Total pour tester le concept : entre 0 et 60 € (1 à 2 mois de FlutterFlow Standard). Aucun autre engagement.
+9. Critères de succès du test
+À la fin des 3 semaines de test avec Dani, on évaluera :
+Fréquence d'usage : avez-vous ouvert l'app au moins 5 matins sur 7 ?
+Pertinence : les suggestions étaient-elles portables au moins 1 fois sur 2 ?
+Friction : le catalogage initial a-t-il été fait en entier ou abandonné en route ?
+Envie : est-ce que l'app vous manque quand vous ne l'utilisez pas ?
+Si 3 critères sur 4 sont positifs → on passe à la version 2 (connexions Vinted/Zalando, IA de suggestion). Sinon → on analyse pourquoi et on ajuste, sans avoir dépensé plus de 60 €.
+10. Prochaine étape concrète
+Créer ton compte gratuit sur flutterflow.io (2 minutes)
+Créer un compte gratuit sur openweathermap.org et demander une clé API (5 minutes)
+Me redire quand c'est fait : on démarre la construction de l'écran 1 ensemble, pas à pas

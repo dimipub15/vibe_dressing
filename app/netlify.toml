@@ -1,0 +1,5 @@
+# Ne touche pas à [build] : la commande/le dossier de publication restent ceux configurés
+# dans l'UI Netlify (Site configuration > Build & deploy) pour ne pas écraser la config existante.
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

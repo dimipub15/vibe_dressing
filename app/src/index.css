@@ -1,0 +1,53 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #1c1b1a;
+  --color-paper: #f6f4f0;
+  --color-card: #ffffff;
+  --color-line: #e4e0d8;
+  --color-accent: #2f5d50;
+  --color-accent-soft: #e7efec;
+  --color-muted: #8a857c;
+  --color-shell: #e9e6e0;
+
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+
+  --radius-app: 18px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-shell);
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-pop {
+  animation: pop .35s ease both;
+}
+
+@keyframes photoFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-photo-fade {
+  animation: photoFade 1.2s ease both;
+}
